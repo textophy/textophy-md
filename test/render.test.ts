@@ -97,3 +97,49 @@ describe('connectors between the same pair', () => {
     expect(r.boxes['b'].x - (r.boxes['a'].x + r.boxes['a'].w)).toBeGreaterThan(64);
   });
 });
+
+describe('embed', () => {
+  it('draws one page as wide as asked and as tall as its content', () => {
+    const r = render('---\npage: A4\n---\n[A]!box [B]!box\n[A, B]!arrow', { embed: { width: 500 } });
+    expect(r.pages).toHaveLength(1);
+    expect(r.pages[0].width).toBe(500);
+    expect(r.pages[0].height).toBeLessThan(120);
+    expect(r.pages[0].svg).toContain('width="500"');
+  });
+  it('grows to fit placed shapes', () => {
+    const r = render('[A]!box@10,300', { embed: { width: 400 } });
+    expect(r.pages[0].height).toBeGreaterThan(340);
+  });
+  it('never makes overflow pages', () => {
+    const long = Array.from({ length: 60 }, (_, i) => `[Item ${i}]!box`).join('\n');
+    expect(render(long, { embed: { width: 400 } }).pages).toHaveLength(1);
+  });
+  it('takes the host page fonts, ink and background', () => {
+    const svg = render('# T\n\n[A]!box', { embed: { width: 400 }, fonts: { hand: "'Patrick Hand', cursive" }, ink: 'var(--ink)', background: 'var(--paper)' }).pages[0].svg;
+    expect(svg).toContain("'Patrick Hand', cursive");
+    expect(svg).not.toContain('Kalam');
+    expect(svg).toContain('stroke="var(--ink)"');
+    expect(svg).not.toContain('#1e1e1e');
+    expect(svg).toContain('fill="var(--paper)"');
+  });
+});
+
+describe('transparent pages', () => {
+  it('put labels beside the line, with no mask', () => {
+    const svg = render('[A]!box [B]!box\n[A, B]!arrow "go"', { background: 'transparent' }).pages[0].svg;
+    expect(svg).not.toMatch(/<rect [^>]*rx="4" fill="transparent"/);
+    const y = +/<text x="[\d.]+" y="([\d.]+)"[^>]*><tspan>go</.exec(svg)![1];
+    const r = render('[A]!box [B]!box\n[A, B]!arrow "go"', { background: 'transparent' });
+    expect(y).toBeLessThan(r.boxes['a'].y + r.boxes['a'].h / 2);
+  });
+});
+
+describe('dark paper', () => {
+  it('darkens fills and lightens colored text', () => {
+    const light = render('[A]!blue', { background: 'transparent' }).pages[0].svg;
+    const dark = render('[A]!blue', { background: 'transparent', dark: true }).pages[0].svg;
+    expect(light).toContain('#a5d8ff');
+    expect(dark).not.toContain('#a5d8ff');
+    expect(dark).not.toContain('fill="#1971c2" xml:space');
+  });
+});

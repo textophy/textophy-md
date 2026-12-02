@@ -39,11 +39,12 @@ export const estimate: Measure = (text, font) => {
   return em * font.size * k;
 };
 
-export function canvasMeasure(): Measure {
+/** Measures with the browser's fonts. Pass the same `fonts` you give render(). */
+export function canvasMeasure(fonts: Partial<Record<Family, string>> = {}): Measure {
   const cache = new Map<string, number>();
   const ctx = document.createElement('canvas').getContext('2d')!;
   return (text, font) => {
-    const css = `${font.italic ? 'italic ' : ''}${font.bold ? 700 : 400} ${font.size}px ${FAMILIES[font.family]}`;
+    const css = `${font.italic ? 'italic ' : ''}${font.bold ? 700 : 400} ${font.size}px ${fonts[font.family] ?? FAMILIES[font.family]}`;
     const key = css + '\u0000' + text;
     let w = cache.get(key);
     if (w === undefined) {

@@ -149,3 +149,23 @@ describe('frontmatter position', () => {
     expect(parse('# Title\n\n---\npage: slide\n---\n').settings.page.name).toBe('A4');
   });
 });
+
+describe('pasted and contenteditable text', () => {
+  it('treats a no-break space between items as a space', () => {
+    expect(items('[A]!box\u00a0 [B]!box\n[A, B]!arrow\u00a0"go"')).toHaveLength(3);
+  });
+});
+
+describe('drawings: groups of shape lines', () => {
+  it('an arrow finds shapes in its own group first', () => {
+    const src = '[Idea]!box [Plan]!box\n[Idea, Plan]!arrow\n\nSome words.\n\n[Idea]!box [Plan]!box\n[Idea, Plan]!arrow';
+    const d = parse(src);
+    expect(d.diagnostics).toEqual([]);
+    const cs = d.pages[0].blocks.flatMap((b) => (b.type === 'row' ? b.items : [])).filter((i): i is Connector => i.type === 'connector');
+    expect(cs[0].targets).toEqual(['idea', 'plan']);
+    expect(cs[1].targets).toEqual(['idea-2', 'plan-2']);
+  });
+  it('still reaches shapes elsewhere on the page', () => {
+    expect(parse('[A]!box\n\ntext\n\n[B]!box\n[A, B]!arrow').diagnostics).toEqual([]);
+  });
+});

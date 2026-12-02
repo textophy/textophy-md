@@ -3,7 +3,7 @@ import rough from 'roughjs';
 import type { Shape } from './ast.js';
 import type { BookInfo, Ctx } from './ctx.js';
 import { esc, inlineRuns, r1, textSvg, wrap, type Font, type TextLine } from './text.js';
-import { PALETTE, colorPair } from './vocab.js';
+import { PALETTE, colorPair, shade, tint } from './vocab.js';
 
 const gen = rough.generator();
 
@@ -320,7 +320,12 @@ export function bookInfo(s: Shape, ctx: Ctx): BookInfo {
 export function drawShape(s: Shape, b: Box, L: ShapeLayout, ctx: Ctx): string {
   const p = paintFor(s);
   const seed = hash(s.id);
-  const textColor = s.styles.includes('fill') ? '#ffffff' : s.color && s.kind !== 'note' ? p.stroke : ctx.ink;
+  let textColor = s.styles.includes('fill') ? '#ffffff' : s.color && s.kind !== 'note' ? p.stroke : ctx.ink;
+  if (ctx.dark && /^#/.test(p.stroke)) {
+    // On dark paper the light tints would glare and hide the words.
+    if (p.fill !== 'none' && !s.styles.includes('fill')) p.fill = shade(p.stroke, 0.62);
+    if (s.color && !s.styles.includes('fill') && s.kind !== 'note') textColor = tint(p.stroke, 0.4);
+  }
   let out = '';
   let href = s.href;
 

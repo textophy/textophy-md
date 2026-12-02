@@ -144,9 +144,22 @@ export function drawSegment(
     const m0 = midpoint(pts);
     // Side-by-side arrows put their labels outside, away from each other.
     const k = offset ? (h / 2 + 4) / Math.hypot(nx, ny) : 0;
-    const m = { x: m0.x + nx * k, y: m0.y + ny * k };
-    out += `<rect x="${r1(m.x - w / 2)}" y="${r1(m.y - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="4" fill="${esc(ctx.background)}"/>`;
-    out += textSvg(lines, m.x, m.y - h / 2 + 2, f, lh, { align: 'middle', color: c.color ? stroke : '#495057' });
+    let m = { x: m0.x + nx * k, y: m0.y + ny * k };
+    // On a transparent page there is nothing to mask the line with, so the
+    // label sits beside the line instead of on it: above, or right of a
+    // vertical one.
+    const clear = /^(transparent|none)$/i.test(ctx.background);
+    if (clear && !offset) {
+      const [a, b] = pts.length === 4 ? [pts[1], pts[2]] : [pts[0], pts[pts.length - 1]];
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      let ux = -(b.y - a.y) / len,
+        uy = (b.x - a.x) / len;
+      if (uy > 0.01 || (Math.abs(uy) <= 0.01 && ux < 0)) [ux, uy] = [-ux, -uy];
+      const d = (Math.abs(ux) * w + Math.abs(uy) * h) / 2 + 3;
+      m = { x: m0.x + ux * d, y: m0.y + uy * d };
+    }
+    if (!clear) out += `<rect x="${r1(m.x - w / 2)}" y="${r1(m.y - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="4" fill="${esc(ctx.background)}"/>`;
+    out += textSvg(lines, m.x, m.y - h / 2 + 2, f, lh, { align: 'middle', color: c.color ? stroke : clear ? ctx.ink : '#495057' });
   }
   const hit = `<path class="tmd-hit" d="M${pts.map((v) => `${r1(v.x)} ${r1(v.y)}`).join(' L')}" fill="none" stroke="transparent" stroke-width="14"/>`;
   return `<g class="tmd-connector${extraClass}" data-at="${c.span.start}" data-seg="${seg}">${hit}${out}</g>`;

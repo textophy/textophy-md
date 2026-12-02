@@ -71,8 +71,9 @@ export function render(input: string | Document, options: RenderOptions = {}): R
     body: 'sans',
     head: st.style === 'sketch' ? 'hand' : 'sans',
     ink: '#1e1e1e',
-    scale: st.page.name === 'slide' ? 1.4 : 1,
-    background: resolveColor(st.background),
+    dark: !!options.dark,
+    scale: !options.embed && st.page.name === 'slide' ? 1.4 : 1,
+    background: options.background ?? resolveColor(st.background),
     imageSize: options.imageSize ?? (() => undefined),
     resolveSrc: options.resolveSrc ?? ((s) => s),
     resolveBook: options.resolveBook,
@@ -82,13 +83,15 @@ export function render(input: string | Document, options: RenderOptions = {}): R
       diagnostics.push({ severity, code, message, span, line: lineOf(span.start), col: 1 });
     },
   };
-  const W = st.page.width,
-    H = st.page.height,
-    m = st.margin;
+  const embed = options.embed;
+  const W = embed ? Math.max(120, Math.round(embed.width)) : st.page.width,
+    m = embed ? (embed.margin ?? 8) : st.margin;
+  let H = embed ? 0 : st.page.height;
   const cw = W - 2 * m;
   const top = m,
-    bottom = H - m;
+    bottom = embed ? Infinity : H - m;
 
+  let contentBottom = 0;
   const pages: Build[] = [];
   const boxes: Record<string, ShapeBox> = {};
   const layouts = new Map<string, ShapeLayout>();
@@ -224,6 +227,7 @@ export function render(input: string | Document, options: RenderOptions = {}): R
       y = yy + u.h;
       prev = u.kind;
     }
+    contentBottom = Math.max(contentBottom, y);
     if (pages.some((p) => p.page.sourcePage === src.index && p.page.overflow)) {
       ctx.warn('overflow', `Page ${src.index + 1} is longer than one page; the rest continues on an extra page.`, {
         start: src.span.start,
@@ -237,7 +241,7 @@ export function render(input: string | Document, options: RenderOptions = {}): R
       const L = layoutShape(s, ctx);
       layouts.set(s.id, L);
       const box = { x: s.at.x, y: s.at.y, w: L.w, h: L.h };
-      if (box.x < 0 || box.y < 0 || box.x + box.w > W || box.y + box.h > H)
+      if (box.x < 0 || box.y < 0 || box.x + box.w > W || (!embed && box.y + box.h > H))
         ctx.warn('off-page', `"${s.plain.slice(0, 30) || s.kind}" reaches past the page edge; it is cut.`, s.span);
       if (s.kind !== 'frame') {
         const hit = Object.values(boxes).find(
@@ -296,7 +300,12 @@ export function render(input: string | Document, options: RenderOptions = {}): R
     }
   }
 
-  const bg = resolveColor(st.background);
+  if (embed) {
+    for (const b of Object.values(boxes)) contentBottom = Math.max(contentBottom, b.y + b.h);
+    H = Math.max(40, Math.ceil(contentBottom + m));
+    for (const b of pages) b.page.height = H;
+  }
+  const bg = options.background ?? resolveColor(st.background);
   const out: RenderedPage[] = pages.map((b) => {
     const p = b.page;
     const badge =
@@ -309,6 +318,10 @@ export function render(input: string | Document, options: RenderOptions = {}): R
       `<rect class="tmd-bg" width="${W}" height="${H}" fill="${esc(bg)}"/>` +
       `<g><g class="tmd-frames">${b.frames}</g><g class="tmd-flow">${b.flow}</g>` +
       `<g class="tmd-shapes">${b.shapes}</g><g class="tmd-connectors">${b.connectors}</g></g>${badge}</svg>`;
+    if (options.ink) p.svg = p.svg.split('"#1e1e1e"').join(`"${esc(options.ink)}"`);
+    if (options.fonts)
+      for (const [fam, css] of Object.entries(options.fonts))
+        if (css) p.svg = p.svg.split(`"${esc(FAMILIES[fam as 'hand'])}"`).join(`"${esc(css)}"`);
     return p;
   });
 

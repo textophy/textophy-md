@@ -74,6 +74,15 @@ export function tint(hex: string, amount: number): string {
   return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
 }
 
+/** Mix a #hex color with black (for fills on dark paper). */
+export function shade(hex: string, amount: number): string {
+  let h = hex.slice(1);
+  if (h.length === 3) h = h.replace(/./g, (c) => c + c);
+  const n = parseInt(h, 16);
+  const mix = (c: number) => Math.round(c * (1 - amount));
+  return '#' + ((1 << 24) | (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255)).toString(16).slice(1);
+}
+
 export function resolveColor(c: string): string {
   return PALETTE[c]?.stroke ?? (HEX.test(c) ? c : c === 'white' ? '#ffffff' : c);
 }

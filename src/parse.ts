@@ -279,7 +279,7 @@ export function parseElementLine(ln: Line, diag: Diag): Row | null {
     // Connector labels: WS "label" ...
     if (r.item.type === 'connector') {
       for (;;) {
-        const m = /^[ \t]+"((?:[^"\\]|\\.)*)"/.exec(t.slice(p));
+        const m = /^[ \t\u00a0]+"((?:[^"\\]|\\.)*)"/.exec(t.slice(p));
         if (!m) break;
         const s = ln.start + p + m[0].indexOf('"');
         r.item.labels.push(unescape(m[1]));
@@ -288,7 +288,7 @@ export function parseElementLine(ln: Line, diag: Diag): Row | null {
         r.item.span.end = ln.start + p;
       }
     }
-    const ws = /^[ \t]*/.exec(t.slice(p))![0].length;
+    const ws = /^[ \t\u00a0]*/.exec(t.slice(p))![0].length;
     if (ws === 0 && p < t.length) {
       diag('warning', 'not-an-element', `Put a space between items (at "${t.slice(p, p + 12)}"). This line stays text.`, {
         start: ln.start + p,
@@ -392,7 +392,7 @@ function parseItem(t: string, p: number, base: number): ItemResult {
     return fail(`Unknown modifier !${first.v}.`, p, true);
   }
   // Next char must end the item.
-  if (p < t.length && !/[ \t]/.test(t[p])) {
+  if (p < t.length && !/[ \t\u00a0]/.test(t[p])) {
     return fail(`Unexpected "${t[p]}" after ${t.slice(startP, p)}.`, p + 1, true);
   }
   const span = { start: base + startP, end: base + p };
@@ -591,42 +591,67 @@ function assignIds(pages: Page[], diag: Diag) {
       }
 }
 
+/** Groups of element lines with no other line between them: one drawing each. */
+function groupsOf(p: Page): Row[][] {
+  const groups: Row[][] = [];
+  let cur: Row[] = [];
+  for (const b of p.blocks) {
+    if (b.type === 'row' && cur.length && b.line === cur[cur.length - 1].line + 1) cur.push(b);
+    else if (b.type === 'row') {
+      if (cur.length) groups.push(cur);
+      cur = [b];
+    } else {
+      if (cur.length) groups.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+function match(shapes: Shape[], ref: string): { hit: Shape[]; byId: boolean } {
+  const caret = ref.startsWith('^');
+  const r = caret ? ref.slice(1) : ref;
+  let hit = shapes.filter((s) => s.explicitId && s.id === r);
+  if (hit.length === 0 && caret) hit = shapes.filter((s) => s.id === r);
+  if (hit.length) return { hit, byId: true };
+  const plain = plainText(r);
+  hit = shapes.filter((s) => s.plain === plain);
+  if (hit.length === 0) hit = shapes.filter((s) => s.plain.toLowerCase() === plain.toLowerCase());
+  if (hit.length === 0) hit = shapes.filter((s) => s.id === r);
+  return { hit, byId: false };
+}
+
 function resolveConnectors(pages: Page[], diag: Diag) {
   for (const p of pages) {
     const shapes = allShapes(p);
-    for (const b of p.blocks) {
-      if (b.type !== 'row') continue;
-      for (const it of b.items) {
-        if (it.type !== 'connector') continue;
-        it.refs.forEach((ref, k) => {
-          const caret = ref.startsWith('^');
-          const r = caret ? ref.slice(1) : ref;
-          let hit = shapes.filter((s) => s.explicitId && s.id === r);
-          if (hit.length === 0 && caret) hit = shapes.filter((s) => s.id === r);
-          const byId = hit.length > 0;
-          if (!byId) {
-            const plain = plainText(r);
-            hit = shapes.filter((s) => s.plain === plain);
-            if (hit.length === 0) hit = shapes.filter((s) => s.plain.toLowerCase() === plain.toLowerCase());
-            if (hit.length === 0) hit = shapes.filter((s) => s.id === r);
-          }
-          if (hit.length === 0) {
-            const elsewhere = pages.some((q) => q !== p && allShapes(q).some((s) => s.plain === plainText(ref) || s.id === r));
-            diag(
-              'error',
-              'unknown-ref',
-              elsewhere
-                ? `"${ref}" is on another page; arrows connect shapes on the same page.`
-                : `No shape called "${ref}" on this page.`,
-              it.parts.refs[k],
-            );
-          } else {
-            if (hit.length > 1 && !byId)
-              diag('warning', 'ambiguous-ref', `"${ref}" matches ${hit.length} shapes; give one a ^id.`, it.parts.refs[k]);
-            it.targets[k] = hit[0].id;
-          }
-        });
-      }
+    for (const group of groupsOf(p)) {
+      // A ref looks in its own drawing first, then the rest of the page.
+      const local = group.flatMap((b) => b.items.filter((i): i is Shape => i.type === 'shape'));
+      for (const b of group)
+        for (const it of b.items) {
+          if (it.type !== 'connector') continue;
+          it.refs.forEach((ref, k) => {
+            let { hit, byId } = match(local, ref);
+            if (hit.length === 0) ({ hit, byId } = match(shapes, ref));
+            if (hit.length === 0) {
+              const r = ref.replace(/^\^/, '');
+              const elsewhere = pages.some((q) => q !== p && allShapes(q).some((s) => s.plain === plainText(ref) || s.id === r));
+              diag(
+                'error',
+                'unknown-ref',
+                elsewhere
+                  ? `"${ref}" is on another page; arrows connect shapes on the same page.`
+                  : `No shape called "${ref}" on this page.`,
+                it.parts.refs[k],
+              );
+            } else {
+              if (hit.length > 1 && !byId)
+                diag('warning', 'ambiguous-ref', `"${ref}" matches ${hit.length} shapes; give one a ^id.`, it.parts.refs[k]);
+              it.targets[k] = hit[0].id;
+            }
+          });
+        }
     }
   }
 }

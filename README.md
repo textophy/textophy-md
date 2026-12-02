@@ -95,6 +95,31 @@ edit.applyChanges(text, [edit.moveShape(s, 100, 200)]); // "[A]!box" -> "[A]!box
 `imageSize`, `resolveSrc` and `resolveBook`. `resolveBook` lets an app such as
 Textophy fill in covers and links from its own catalogue.
 
+### Inside another page
+
+`npm run build:lib` writes `dist/textophy-md.js`, one ES module with its
+dependencies, for pages without a bundler. To draw a few lines inside a note
+or a post, ask for an embedded page:
+
+```js
+import { render, canvasMeasure } from './textophy-md.js';
+
+const fonts = { hand: "'Patrick Hand', cursive" };
+const { pages } = render(lines, {
+  embed: { width: el.clientWidth },  // as wide as the column, as tall as the drawing
+  measure: canvasMeasure(fonts),
+  fonts,
+  ink: 'var(--ink)',                  // any CSS color
+  background: 'transparent',          // labels then sit beside their arrows
+  dark: matchMedia('(prefers-color-scheme: dark)').matches,
+});
+el.attachShadow({ mode: 'open' }).innerHTML = pages[0].svg;
+```
+
+Textophy stores each drawing in a note as `<div class="tmd">` with the lines
+as its text, and draws it this way: a shadow root isn't part of `innerHTML`, so
+the stored note stays plain text.
+
 ## Writing with an AI
 
 Paste this into the model's instructions:

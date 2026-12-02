@@ -156,6 +156,9 @@ cover: `[Dune by Frank Herbert](isbn:9780441013593)!book`.
 - Each ref is a shape's `^id`, or its text (Markdown removed, line breaks as
   spaces). An id wins over text. Text matching is exact first, then ignores
   case.
+- A ref looks first among the shapes of its own **drawing** (the group of
+  consecutive element lines it sits in), then in the rest of the page. Two
+  drawings on one page can each have an `[Idea]` without clashing.
 - A chain of 3 or more refs draws a segment between each pair. Labels map to
   segments in order; a missing label leaves that segment unlabeled.
 - Escape a comma inside a ref as `\,`.
