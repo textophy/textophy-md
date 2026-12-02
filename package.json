@@ -1,0 +1,52 @@
+{
+  "name": "textophy-md",
+  "version": "0.1.0",
+  "description": "Markdown files that draw themselves: an Excalidraw-like page where the whole .md file is the canvas.",
+  "scripts": {
+    "dev": "vite editor",
+    "build": "vite build editor --outDir ../editor-dist --emptyOutDir",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "render": "tsx scripts/render.ts",
+    "ai-check": "tsx scripts/ai-check.ts",
+    "e2e": "tsx scripts/e2e.ts"
+  },
+  "keywords": [
+    "markdown",
+    "diagram",
+    "excalidraw",
+    "whiteboard",
+    "svg",
+    "ai"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "marked": "^18.4.0",
+    "roughjs": "^4.6.6"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/kalam": "^5.3.0",
+    "@types/node": "^26.6.11",
+    "ajv": "^8.20.0",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/textophy/textophy-md.git"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

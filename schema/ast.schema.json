@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/textophy/textophy-md/schema/ast.schema.json",
+  "title": "Textophy md document",
+  "description": "What parse(text) returns. See SPEC.md.",
+  "type": "object",
+  "required": ["type", "version", "frontmatter", "settings", "pages", "diagnostics"],
+  "additionalProperties": false,
+  "properties": {
+    "type": { "const": "document" },
+    "version": { "const": 1 },
+    "frontmatter": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["raw", "data", "span"],
+          "additionalProperties": false,
+          "properties": {
+            "raw": { "type": "string" },
+            "data": { "type": "object", "additionalProperties": { "type": "string" } },
+            "span": { "$ref": "#/$defs/span" }
+          }
+        }
+      ]
+    },
+    "settings": { "$ref": "#/$defs/settings" },
+    "pages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/page" } },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+  },
+  "$defs": {
+    "span": {
+      "type": "object",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } }
+    },
+    "settings": {
+      "type": "object",
+      "required": ["page", "margin", "style", "background"],
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "type": "object",
+          "required": ["name", "width", "height", "landscape"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 },
+            "landscape": { "type": "boolean" }
+          }
+        },
+        "margin": { "type": "number", "minimum": 0 },
+        "style": { "enum": ["sketch", "clean"] },
+        "background": { "type": "string" },
+        "title": { "type": "string" }
+      }
+    },
+    "page": {
+      "type": "object",
+      "required": ["type", "index", "blocks", "span", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "page" },
+        "index": { "type": "integer", "minimum": 0 },
+        "blocks": {
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/markdown" }, { "$ref": "#/$defs/row" }] }
+        },
+        "span": { "$ref": "#/$defs/span" },
+        "line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "markdown": {
+      "type": "object",
+      "required": ["type", "source", "span", "line", "endLine"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "markdown" },
+        "source": { "type": "string" },
+        "span": { "$ref": "#/$defs/span" },
+        "line": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": ["type", "items", "span", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "row" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "oneOf": [{ "$ref": "#/$defs/shape" }, { "$ref": "#/$defs/connector" }] }
+        },
+        "span": { "$ref": "#/$defs/span" },
+        "line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "color": { "type": "string", "pattern": "^(black|gray|red|pink|purple|blue|teal|green|yellow|orange|#[0-9a-f]{3}|#[0-9a-f]{6})$" },
+    "shape": {
+      "type": "object",
+      "required": ["type", "id", "explicitId", "kind", "text", "plain", "styles", "span", "line", "col", "parts"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "shape" },
+        "id": { "type": "string", "minLength": 1 },
+        "explicitId": { "type": "boolean" },
+        "kind": { "enum": ["box", "round", "circle", "diamond", "note", "text", "frame", "db", "book", "image"] },
+        "text": { "type": "string" },
+        "plain": { "type": "string" },
+        "href": { "type": "string" },
+        "src": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "styles": { "type": "array", "uniqueItems": true, "items": { "enum": ["dashed", "dotted", "thick", "fill", "big", "small"] } },
+        "at": { "$ref": "#/$defs/point" },
+        "size": {
+          "type": "object",
+          "required": ["w"],
+          "additionalProperties": false,
+          "properties": { "w": { "type": "integer", "minimum": 0 }, "h": { "type": "integer", "minimum": 0 } }
+        },
+        "span": { "$ref": "#/$defs/span" },
+        "line": { "type": "integer", "minimum": 1 },
+        "col": { "type": "integer", "minimum": 1 },
+        "parts": {
+          "type": "object",
+          "required": ["text", "mods", "styles"],
+          "additionalProperties": false,
+          "properties": {
+            "text": { "$ref": "#/$defs/span" },
+            "target": { "$ref": "#/$defs/span" },
+            "mods": { "$ref": "#/$defs/span" },
+            "at": { "$ref": "#/$defs/span" },
+            "size": { "$ref": "#/$defs/span" },
+            "color": { "$ref": "#/$defs/span" },
+            "kind": { "$ref": "#/$defs/span" },
+            "id": { "$ref": "#/$defs/span" },
+            "styles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/span" } }
+          }
+        }
+      }
+    },
+    "connector": {
+      "type": "object",
+      "required": ["type", "kind", "refs", "targets", "labels", "styles", "span", "line", "col", "parts"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "connector" },
+        "kind": { "enum": ["arrow", "line"] },
+        "refs": { "type": "array", "items": { "type": "string" } },
+        "targets": { "type": "array", "items": { "type": ["string", "null"] } },
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "color": { "$ref": "#/$defs/color" },
+        "styles": { "type": "array", "uniqueItems": true, "items": { "enum": ["dashed", "dotted", "thick", "both", "elbow"] } },
+        "span": { "$ref": "#/$defs/span" },
+        "line": { "type": "integer", "minimum": 1 },
+        "col": { "type": "integer", "minimum": 1 },
+        "parts": {
+          "type": "object",
+          "required": ["refs", "mods", "labels"],
+          "additionalProperties": false,
+          "properties": {
+            "refs": { "type": "array", "items": { "$ref": "#/$defs/span" } },
+            "mods": { "$ref": "#/$defs/span" },
+            "labels": { "type": "array", "items": { "$ref": "#/$defs/span" } },
+            "color": { "$ref": "#/$defs/span" }
+          }
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["severity", "code", "message", "line", "col", "span"],
+      "additionalProperties": false,
+      "properties": {
+        "severity": { "enum": ["error", "warning"] },
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "col": { "type": "integer", "minimum": 1 },
+        "span": { "$ref": "#/$defs/span" }
+      }
+    }
+  }
+}

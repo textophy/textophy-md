@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Textophy md</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='3' fill='%23F6F0E1' stroke='%233B3427' stroke-width='2'/%3E%3Cpath d='M9 21l5-9 4 6 3-4 3 7' fill='none' stroke='%23557A1C' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand"><span class="logo"></span>Textophy <b>md</b></div>
+      <div class="menu">
+        <button data-act="new" title="New file">New</button>
+        <button data-act="open" title="Open a .md file (Ctrl+O)">Open</button>
+        <button data-act="folder" title="Open a folder: its images and linked .md files work">Folder</button>
+        <button data-act="save" title="Save (Ctrl+S)">Save</button>
+        <select id="files" title="Examples and files"></select>
+        <span id="filename" class="filename"></span>
+      </div>
+      <div class="spacer"></div>
+      <div class="menu">
+        <button data-act="view-text" title="Show or hide the text">Text</button>
+        <button data-act="view-page" title="Show or hide the page">Page</button>
+        <span class="sep"></span>
+        <button data-act="svg" title="Download this page as SVG">SVG</button>
+        <button data-act="png" title="Download this page as PNG">PNG</button>
+        <button data-act="print" title="Print or save every page as PDF">PDF</button>
+        <button data-act="help" class="help" title="How to write it">?</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="text-pane">
+        <div id="cm"></div>
+        <div id="diag" class="diag"></div>
+      </section>
+      <div class="divider" id="divider" title="Drag to resize"></div>
+      <section class="canvas-pane" id="canvas-pane">
+        <div class="tools" id="tools">
+          <button data-tool="select" title="Select and move (V)"><svg viewBox="0 0 20 20"><path d="M5 3l10 7-5 1 3 5-2 1-3-5-3 3z"/></svg></button>
+          <span class="sep"></span>
+          <button data-tool="box" title="Box (R)"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="1"/></svg></button>
+          <button data-tool="round" title="Rounded box (U)"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="4"/></svg></button>
+          <button data-tool="circle" title="Ellipse (O)"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5.5"/></svg></button>
+          <button data-tool="diamond" title="Diamond (D)"><svg viewBox="0 0 20 20"><path d="M10 3l7 7-7 7-7-7z"/></svg></button>
+          <button data-tool="note" title="Sticky note (N)"><svg viewBox="0 0 20 20"><path d="M4 4h12v8l-4 4H4z M12 16v-4h4"/></svg></button>
+          <button data-tool="db" title="Database (C)"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="5.5" rx="6" ry="2.5"/><path d="M4 5.5v9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-9"/></svg></button>
+          <button data-tool="frame" title="Frame (F)"><svg viewBox="0 0 20 20"><path d="M3 6h14v11H3z M3 3h6"/></svg></button>
+          <button data-tool="text" title="Text (T)"><svg viewBox="0 0 20 20"><path d="M5 5h10M10 5v11"/></svg></button>
+          <span class="sep"></span>
+          <button data-tool="arrow" title="Arrow: drag from one shape to another (A)"><svg viewBox="0 0 20 20"><path d="M3 16L16 4M10 4h6v6"/></svg></button>
+          <button data-tool="line" title="Line between shapes (L)"><svg viewBox="0 0 20 20"><path d="M3 16L17 4"/></svg></button>
+          <span class="sep"></span>
+          <button data-tool="image" title="Image from a link (I)"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1"/><path d="M3 14l4-4 3 3 2-2 5 5"/><circle cx="13" cy="8" r="1.3"/></svg></button>
+          <button data-tool="book" title="Book cover (B)"><svg viewBox="0 0 20 20"><path d="M5 3h10v14H5z M8 3v14"/></svg></button>
+        </div>
+
+        <div class="props" id="props" hidden></div>
+
+        <div class="zoom">
+          <button data-act="zoom-out" title="Zoom out">−</button>
+          <button data-act="zoom-fit" id="zoom-label" title="Fit to width">100%</button>
+          <button data-act="zoom-in" title="Zoom in">+</button>
+        </div>
+        <div class="hint" id="hint"></div>
+        <div id="pages" class="pages" tabindex="0"></div>
+      </section>
+    </main>
+
+    <dialog id="book-dialog" class="dialog">
+      <form method="dialog">
+        <h2>Add a book</h2>
+        <p class="muted">Search Open Library, the same catalogue Textophy uses for covers.</p>
+        <div class="row"><input id="book-q" placeholder="Title or author" autocomplete="off" /><button id="book-go" value="">Search</button></div>
+        <div id="book-results" class="book-results"></div>
+        <details>
+          <summary>No result? Write it by hand</summary>
+          <div class="row"><input id="book-title" placeholder="Title by Author" /><input id="book-isbn" placeholder="ISBN (optional)" /></div>
+          <button id="book-manual" value="manual">Add</button>
+        </details>
+        <menu><button value="cancel">Close</button></menu>
+      </form>
+    </dialog>
+
+    <dialog id="help" class="dialog help-dialog">
+      <form method="dialog">
+        <h2>Writing a Textophy page</h2>
+        <p>Plain Markdown flows down the page. A line made only of shapes is drawn as a row of shapes. Shapes need at least one <code>!</code> modifier, with no space before it.</p>
+        <table>
+          <tr><td><code>[Text]!blue</code></td><td>box · <code>(Text)!blue</code> ellipse · <code>&lt;Text&gt;!blue</code> diamond</td></tr>
+          <tr><td>Shapes</td><td><code>!box !round !circle !diamond !note !text !frame !db !book</code></td></tr>
+          <tr><td>Colors</td><td><code>!red !orange !yellow !green !teal !blue !purple !pink !gray !black !#ff8800</code></td></tr>
+          <tr><td>Styles</td><td><code>!dashed !dotted !thick !fill !big !small</code></td></tr>
+          <tr><td>Arrows</td><td><code>[A, B]!arrow "label"</code> · <code>[A, B, C]!arrow</code> chain · <code>!line !both !elbow</code></td></tr>
+          <tr><td>Names</td><td><code>[Login]!box^login</code> then <code>[^login, Home]!arrow</code>, when two shapes share a text</td></tr>
+          <tr><td>Place</td><td><code>@x,y</code> top-left in page pixels; leave it out and the shape sits in the flow</td></tr>
+          <tr><td>Size</td><td><code>~w,h</code> or <code>~w</code></td></tr>
+          <tr><td>Links</td><td><code>[Docs](https://…)!blue</code> · <code>[Next](#page-2)!round</code> · <code>[Notes](notes.md)!box</code></td></tr>
+          <tr><td>Images</td><td><code>![Logo](logo.png)@40,40~120</code></td></tr>
+          <tr><td>Books</td><td><code>[Dune by Frank Herbert](isbn:9780441013593)!book</code></td></tr>
+          <tr><td>Pages</td><td>frontmatter <code>page: A4 | A5 | letter | slide | 800x600</code>, <code>style: sketch | clean</code>; a blank line then <code>---</code> starts a new page</td></tr>
+        </table>
+        <h3>On the page</h3>
+        <p>Drag a shape to place it: the editor writes <code>@x,y</code> on that one line. Drag a corner to resize (<code>~w,h</code>). Double-click to edit text. Ctrl/⌘-click follows a link. Alt while dragging turns off the 10 px grid. Keys: V R U O D N C F T A L I B pick tools, Delete removes, arrow keys nudge, Ctrl+D duplicates, Ctrl+Z undoes.</p>
+        <p class="muted">The full grammar is in <a href="https://github.com/textophy/textophy-md/blob/main/SPEC.md" target="_blank" rel="noopener">SPEC.md</a>.</p>
+        <menu><button value="close">Close</button></menu>
+      </form>
+    </dialog>
+
+    <div id="print" class="print"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
