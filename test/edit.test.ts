@@ -96,3 +96,11 @@ describe('links and connector styles', () => {
     expect(applyChanges(src, edit.setConnectorKind(c, 'line', src))).toBe('[A]!box [B]!box\n[A, B]!line!dotted');
   });
 });
+
+describe('links on ellipses and diamonds', () => {
+  it('rewrites (Text) and <Text> so they can carry a link', () => {
+    expect(run('(Plan)!red@10,20', (_, s) => edit.setHref('(Plan)!red@10,20', s, 'https://x.y'), 'Plan')).toBe('[Plan](https://x.y)!circle!red@10,20');
+    expect(run('<Ok?>@1,2', (_, s) => edit.setHref('<Ok?>@1,2', s, 'https://x.y'), 'Ok?')).toBe('[Ok?](https://x.y)!diamond@1,2');
+    expect(run('(A]b)!circle', (_, s) => edit.setHref('(A]b)!circle', s, 'https://x.y'), 'A]b')).toBe('[A\\]b](https://x.y)!circle');
+  });
+});

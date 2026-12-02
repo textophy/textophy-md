@@ -265,7 +265,19 @@ export function connect(doc: Document, src: string, a: Shape, b: Shape, kind: 'a
 
 /** Set or clear a [ ] shape's link: [text](href). */
 export function setHref(src: string, s: Shape, href: string | null): Change[] {
-  if (s.kind === 'image' || src[s.span.start] !== '[') return [];
+  if (s.kind === 'image') return [];
+  const opener = src[s.span.start];
+  if (opener === '(' || opener === '<') {
+    // Only [ ] can carry a link: (Text) becomes [Text](href)!circle, <Text> becomes [Text](href)!diamond.
+    if (!href) return [];
+    const kind = opener === '(' ? 'circle' : 'diamond';
+    const t = s.parts.text;
+    const inner = escapeText(s.text, ']');
+    return [
+      { from: s.span.start, to: t.end + 1, insert: `[${inner}](${href.replace(/[()\s]/g, encodeURIComponent)})` },
+      ...(s.parts.kind ? [] : [{ from: s.parts.mods.start, to: s.parts.mods.start, insert: `!${kind}` }]),
+    ];
+  }
   const t = s.parts.target;
   if (t) {
     // Replace "(...)" including the parentheses when clearing.
