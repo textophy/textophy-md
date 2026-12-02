@@ -1,5 +1,6 @@
 // Text measuring, rich-text runs, wrapping and SVG <text> output.
 import { Lexer, type Token, type Tokens } from 'marked';
+import { safeHref } from './url.js';
 
 export type Family = 'hand' | 'sans' | 'mono';
 
@@ -92,7 +93,7 @@ export function tokensToRuns(tokens: Token[] | undefined, st: RunStyle): Run[] {
         out.push({ ...st, code: true, text: decode((t as Tokens.Codespan).text) });
         break;
       case 'link':
-        out.push(...tokensToRuns((t as Tokens.Link).tokens, { ...st, href: (t as Tokens.Link).href }));
+        out.push(...tokensToRuns((t as Tokens.Link).tokens, { ...st, href: safeHref((t as Tokens.Link).href) }));
         break;
       case 'image':
         out.push({ ...st, text: `[${(t as Tokens.Image).text || 'image'}]` });

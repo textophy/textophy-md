@@ -4,6 +4,7 @@ import type { Shape } from './ast.js';
 import type { BookInfo, Ctx } from './ctx.js';
 import { esc, inlineRuns, r1, textSvg, wrap, type Font, type TextLine } from './text.js';
 import { PALETTE, colorPair, shade, tint } from './vocab.js';
+import { safeHref, safeSrc } from './url.js';
 
 const gen = rough.generator();
 
@@ -312,8 +313,11 @@ export function bookInfo(s: Shape, ctx: Ctx): BookInfo {
   if ((m = /^olid:\s*(OL\w+)$/i.exec(t))) {
     return { cover: `https://covers.openlibrary.org/b/olid/${m[1]}-M.jpg?default=false`, href: `https://openlibrary.org/books/${m[1]}` };
   }
-  if ((m = /^cover:\s*(\S+)$/i.exec(t))) return { cover: ctx.resolveSrc(m[1]) };
-  return { href: t || undefined };
+  if ((m = /^cover:\s*(\S+)$/i.exec(t))) {
+    const src = safeSrc(m[1]);
+    return { cover: src ? ctx.resolveSrc(src) : undefined };
+  }
+  return { href: safeHref(t) };
 }
 
 /** SVG for a shape at a box (text included). */
@@ -327,15 +331,16 @@ export function drawShape(s: Shape, b: Box, L: ShapeLayout, ctx: Ctx): string {
     if (s.color && !s.styles.includes('fill') && s.kind !== 'note') textColor = tint(p.stroke, 0.4);
   }
   let out = '';
-  let href = s.href;
+  let href = safeHref(s.href);
 
   if (s.kind === 'image') {
-    out += `<image href="${esc(ctx.resolveSrc(s.src ?? ''))}" x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" preserveAspectRatio="xMidYMid meet"><title>${esc(s.text)}</title></image>`;
+    const src = safeSrc(s.src);
+    if (src) out += `<image href="${esc(ctx.resolveSrc(src))}" x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" preserveAspectRatio="xMidYMid meet"><title>${esc(s.text)}</title></image>`;
     if (s.color || s.styles.some((x) => x === 'dashed' || x === 'dotted' || x === 'thick'))
       out += outline('box', b, { ...p, fill: 'none' }, seed, ctx);
   } else if (s.kind === 'book') {
     const info = bookInfo(s, ctx);
-    href = info.href;
+    href = safeHref(info.href);
     const cw = s.size?.w ?? 100;
     const ch = L.coverH ?? 150;
     const cb = { x: b.x + (b.w - cw) / 2, y: b.y, w: cw, h: ch };
@@ -358,8 +363,9 @@ export function drawShape(s: Shape, b: Box, L: ShapeLayout, ctx: Ctx): string {
       ellipsis(tl[maxL - 1], tf, cw - 24, ctx);
     }
     out += textSvg(tl, cb.x + cw / 2 + 4, cb.y + 18, tf, tlh, { align: 'middle', color: '#ffffff', linkColor: '#ffffff' });
-    if (info.cover) {
-      out += `<image href="${esc(info.cover)}" x="${r1(cb.x)}" y="${r1(cb.y)}" width="${cw}" height="${ch}" preserveAspectRatio="xMidYMid slice"><title>${esc(s.plain)}</title></image>`;
+    const cover = safeSrc(info.cover);
+    if (cover) {
+      out += `<image href="${esc(cover)}" x="${r1(cb.x)}" y="${r1(cb.y)}" width="${cw}" height="${ch}" preserveAspectRatio="xMidYMid slice"><title>${esc(s.plain)}</title></image>`;
     }
     if (s.text.trim()) out += textSvg(L.lines, b.x + b.w / 2, b.y + ch + 8, L.font, L.lh, { align: 'middle', color: ctx.ink });
   } else if (s.kind === 'frame') {

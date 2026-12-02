@@ -3,6 +3,7 @@ import { Lexer, type Token, type Tokens } from 'marked';
 import type { MarkdownBlock } from './ast.js';
 import type { Ctx } from './ctx.js';
 import { FAMILIES, esc, r1, tokensToRuns, wrap, textSvg, type Font, type Run } from './text.js';
+import { safeSrc } from './url.js';
 
 export interface Unit {
   h: number;
@@ -204,7 +205,7 @@ function imageBlock(img: Tokens.Image, width: number, ctx: Ctx): Laid {
       const xx = x + (width - w) / 2;
       return (
         (nat ? '' : `<rect x="${r1(xx)}" y="${y}" width="${r1(w)}" height="${r1(h)}" fill="#f1f3f5" stroke="#ced4da" stroke-dasharray="6 6"/>`) +
-        `<image href="${esc(ctx.resolveSrc(img.href))}" x="${r1(xx)}" y="${y}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid meet"><title>${esc(img.text)}</title></image>`
+        (safeSrc(img.href) ? `<image href="${esc(ctx.resolveSrc(img.href))}" x="${r1(xx)}" y="${y}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid meet"><title>${esc(img.text)}</title></image>` : '')
       );
     },
   };
